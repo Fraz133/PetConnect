@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/constants.dart';
 
 class StoryWidget extends StatelessWidget {
   final String username;
@@ -15,44 +16,63 @@ class StoryWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Column(
         children: [
+          // 1. THE 3D AVATAR CONTAINER
           Container(
+            padding: const EdgeInsets.all(3), // Space between ring and image
             decoration: BoxDecoration(
               shape: BoxShape.circle,
+              // The "3D" Gradient Ring
               gradient: hasStory
-                  ? LinearGradient(
-                      colors: [
-                        Theme.of(context).primaryColor,
-                        Theme.of(context).primaryColor.withOpacity(0.6),
-                      ],
-                    )
+                  ? const LinearGradient(
+                colors: [
+                  AppConstants.primaryColor,
+                  AppConstants.secondaryColor,
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              )
                   : null,
-              border: !hasStory
-                  ? Border.all(
-                      color: Theme.of(context).dividerColor.withOpacity(0.3),
-                      width: 1.5,
-                    )
+              // The "Pop" Shadow
+              boxShadow: hasStory
+                  ? [
+                BoxShadow(
+                  color: AppConstants.primaryColor.withOpacity(0.3),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
+                ),
+              ]
                   : null,
             ),
-            padding: const EdgeInsets.all(2.5),
-            child: CircleAvatar(
-              radius: 30,
-              backgroundImage: NetworkImage(profileImage),
+            child: Container(
+              padding: const EdgeInsets.all(2), // White border inside
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+              child: CircleAvatar(
+                radius: 28, // Slightly smaller for better proportion
+                backgroundImage: NetworkImage(profileImage),
+              ),
             ),
           ),
-          const SizedBox(height: 6),
+
+          const SizedBox(height: 8),
+
+          // 2. Username
           SizedBox(
-            width: 68,
+            width: 70,
             child: Text(
               username,
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.w500,
+                color: AppConstants.textPrimary,
               ),
             ),
           ),

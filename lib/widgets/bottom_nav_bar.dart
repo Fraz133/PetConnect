@@ -1,251 +1,142 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../screens/home_screen.dart';
-import '../screens/search_screen.dart';
-import '../screens/notifications_screen.dart';
-import '../screens/profile_screen.dart';
+import '../screens/marketplace_screen.dart';
 import '../screens/create_post_screen.dart';
+import '../screens/profile_screen.dart';
 import '../utils/constants.dart';
 
 class BottomNavBar extends StatefulWidget {
   final VoidCallback onThemeToggle;
-  
   const BottomNavBar({Key? key, required this.onThemeToggle}) : super(key: key);
 
   @override
   State<BottomNavBar> createState() => _BottomNavBarState();
 }
 
-class _BottomNavBarState extends State<BottomNavBar> {
+class _BottomNavBarState extends State<BottomNavBar> with TickerProviderStateMixin {
   int _currentIndex = 0;
-
+  final String uid = FirebaseAuth.instance.currentUser!.uid;
+  late final PageController _pageController;
   late final List<Widget> _screens;
 
   @override
   void initState() {
     super.initState();
+    print('--- BOTTOM NAV BAR INIT ---');
+    _pageController = PageController();
     _screens = [
       const HomeScreen(),
-      const SearchScreen(),
-      const CreatePostScreen(), // Add Post screen
-      const NotificationsScreen(),
+      const MarketplaceScreen(),
+      const CreatePostScreen(),
       ProfileScreen(onThemeToggle: widget.onThemeToggle),
     ];
   }
 
-  void _showSettings() {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => Container(
-        padding: const EdgeInsets.all(AppConstants.paddingLarge),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.person_outline),
-              title: const Text('Account Settings'),
-              onTap: () {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Account settings')),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.palette_outlined),
-              title: const Text('Theme'),
-              trailing: Switch(
-                value: Theme.of(context).brightness == Brightness.dark,
-                onChanged: (_) {
-                  widget.onThemeToggle();
-                  Navigator.pop(context);
-                },
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.privacy_tip_outlined),
-              title: const Text('Privacy'),
-              onTap: () {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Privacy settings')),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.help_outline),
-              title: const Text('Help'),
-              onTap: () {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Help & Support')),
-                );
-              },
-            ),
-          ],
-        ),
-      ),
-    );
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _navigateTo(int index) {
+    if (index == _currentIndex) return;
+    setState(() => _currentIndex = index);
+    _pageController.jumpToPage(index);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        elevation: 0,
-        toolbarHeight: 60,
-        title: Row(
+      extendBody: true,
+      body: PageView(
+        controller: _pageController,
+        physics: const NeverScrollableScrollPhysics(),
+        onPageChanged: (index) {
+          setState(() => _currentIndex = index);
+        },
+        children: _screens,
+      ),
+      bottomNavigationBar: Container(
+        margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        height: 74,
+        decoration: BoxDecoration(
+          color: AppConstants.darkCapsule,
+          borderRadius: BorderRadius.circular(AppConstants.navBarRadius),
+          boxShadow: AppConstants.navShadow,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Theme.of(context).primaryColor,
-                    Theme.of(context).primaryColor.withOpacity(0.7),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(10),
-              ),
+            _buildNavItem(Icons.home_rounded, Icons.home_outlined, 0, 'Home'),
+            _buildNavItem(Icons.local_mall_rounded, Icons.local_mall_outlined, 1, 'Shop'),
+            _buildCenterPawButton(),
+            _buildNavItem(Icons.person_rounded, Icons.person_outline, 3, 'Profile'),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNavItem(IconData active, IconData inactive, int index, String label) {
+    final isSelected = _currentIndex == index;
+    return GestureDetector(
+      onTap: () => _navigateTo(index),
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeInOut,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
               child: Icon(
-                Icons.pets,
-                color: Colors.white,
-                size: 24,
+                isSelected ? active : inactive,
+                key: ValueKey(isSelected),
+                size: 26,
+                color: isSelected ? AppConstants.primaryColor : Colors.white38,
               ),
             ),
-            const SizedBox(width: 12),
-            Text(
-              'PetConnect',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Theme.of(context).textTheme.bodyLarge!.color,
+            const SizedBox(height: 4),
+            AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 200),
+              style: GoogleFonts.fredoka(
+                fontSize: 10,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected ? AppConstants.primaryColor : Colors.white38,
               ),
+              child: Text(label),
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            icon: Icon(
-              Icons.notifications_outlined,
-              size: 26,
-              color: Theme.of(context).iconTheme.color,
-            ),
-            onPressed: () {
-              setState(() {
-                _currentIndex = 3;
-              });
-            },
-          ),
-          IconButton(
-            icon: Icon(
-              Icons.settings_outlined,
-              size: 26,
-              color: Theme.of(context).iconTheme.color,
-            ),
-            onPressed: _showSettings,
-          ),
-          const SizedBox(width: 4),
-        ],
       ),
-      body: _screens[_currentIndex],
-      bottomNavigationBar: Container(
+    );
+  }
+
+  Widget _buildCenterPawButton() {
+    final isSelected = _currentIndex == 2;
+    return GestureDetector(
+      onTap: () => _navigateTo(2),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Theme.of(context).scaffoldBackgroundColor,
+          gradient: isSelected
+              ? AppConstants.warmGradient
+              : const LinearGradient(colors: [AppConstants.primaryColor, AppConstants.primaryColor]),
+          shape: BoxShape.circle,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              offset: const Offset(0, -2),
+              color: AppConstants.primaryColor.withOpacity(isSelected ? 0.5 : 0.3),
+              blurRadius: isSelected ? 16 : 8,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
-        child: SafeArea(
-          child: Container(
-            height: 60,
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildNavItem(
-                  icon: Icons.home_outlined,
-                  activeIcon: Icons.home_rounded,
-                  index: 0,
-                ),
-                _buildNavItem(
-                  icon: Icons.search,
-                  activeIcon: Icons.search,
-                  index: 1,
-                ),
-                _buildAddButton(),
-                _buildNavItem(
-                  icon: Icons.pets_outlined,
-                  activeIcon: Icons.pets,
-                  index: 3,
-                  label: 'Alerts',
-                ),
-                _buildNavItem(
-                  icon: Icons.person_outline,
-                  activeIcon: Icons.person,
-                  index: 4,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNavItem({
-    required IconData icon,
-    required IconData activeIcon,
-    required int index,
-    String? label,
-  }) {
-    final isSelected = _currentIndex == index;
-    
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _currentIndex = index;
-        });
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Icon(
-          isSelected ? activeIcon : icon,
-          size: 28,
-          color: isSelected
-              ? Theme.of(context).primaryColor
-              : Theme.of(context).iconTheme.color?.withOpacity(0.4),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAddButton() {
-    final isSelected = _currentIndex == 2;
-    
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _currentIndex = 2;
-        });
-      },
-      child: Container(
-        padding: const EdgeInsets.all(8),
-        child: Icon(
-          isSelected ? Icons.add_box : Icons.add_box_outlined,
-          size: 28,
-          color: isSelected
-              ? Theme.of(context).primaryColor
-              : Theme.of(context).iconTheme.color?.withOpacity(0.4),
-        ),
+        child: const Icon(Icons.pets_rounded, color: Colors.white, size: 26),
       ),
     );
   }

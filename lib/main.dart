@@ -1,36 +1,68 @@
 import 'package:flutter/material.dart';
-import 'screens/login_screen.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'providers/theme_provider.dart';
+import 'screens/splash_screen.dart';
+import 'screens/onboarding_screen.dart';
+import 'services/notification_service.dart';
 import 'utils/themes.dart';
 
-void main() {
-  runApp(const PetConnectApp());
+/// Top-level background message handler.
+/// MUST be a top-level function (not a class method).
+@pragma('vm:entry-point')
+Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  await Firebase.initializeApp();
+  print('📩 Background message received: ${message.notification?.title}');
 }
 
-class PetConnectApp extends StatefulWidget {
-  const PetConnectApp({Key? key}) : super(key: key);
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
 
-  @override
-  State<PetConnectApp> createState() => _PetConnectAppState();
+  // Initialize Firebase
+  await Firebase.initializeApp();
+
+  // Register the background handler BEFORE runApp
+  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+
+  // Initialize local notifications + request FCM permission + save token
+  await NotificationService.initialize();
+
+  // Check if we should show onboarding
+  final prefs = await SharedPreferences.getInstance();
+  final showOnboarding = !(prefs.getBool('onboarding_complete') ?? false);
+
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => ThemeProvider(),
+      child: PetConnectApp(showOnboarding: showOnboarding),
+    ),
+  );
 }
 
-class _PetConnectAppState extends State<PetConnectApp> {
-  ThemeMode _themeMode = ThemeMode.light;
-
-  void toggleTheme() {
-    setState(() {
-      _themeMode = _themeMode == ThemeMode.light ? ThemeMode.dark : ThemeMode.light;
-    });
-  }
+class PetConnectApp extends StatelessWidget {
+  final bool showOnboarding;
+  const PetConnectApp({Key? key, required this.showOnboarding}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'PetConnect',
-      theme: AppThemes.lightTheme,
-      darkTheme: AppThemes.darkTheme,
-      themeMode: _themeMode,
-      debugShowCheckedModeBanner: false,
-      home: LoginScreen(onThemeToggle: toggleTheme),
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, child) {
+        return MaterialApp(
+          title: 'Pet Connect',
+          debugShowCheckedModeBanner: false,
+          navigatorKey: NotificationService.navigatorKey,
+          theme: AppThemes.modernTheme,
+          darkTheme: AppThemes.darkTheme,
+          themeMode: themeProvider.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+          home: showOnboarding
+              ? const OnboardingScreen()
+              : SplashScreen(
+                  onThemeToggle: () => themeProvider.toggleTheme(),
+                ),
+        );
+      },
     );
   }
 }

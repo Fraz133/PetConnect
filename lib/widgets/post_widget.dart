@@ -4,7 +4,6 @@ import '../utils/constants.dart';
 
 class PostWidget extends StatefulWidget {
   final PostModel post;
-
   const PostWidget({Key? key, required this.post}) : super(key: key);
 
   @override
@@ -12,204 +11,119 @@ class PostWidget extends StatefulWidget {
 }
 
 class _PostWidgetState extends State<PostWidget> {
-  late bool _isLiked;
-  late bool _isSaved;
-  late int _likes;
+  bool _isLiked = false;
 
   @override
   void initState() {
     super.initState();
     _isLiked = widget.post.isLiked;
-    _isSaved = widget.post.isSaved;
-    _likes = widget.post.likes;
-  }
-
-  void _toggleLike() {
-    setState(() {
-      _isLiked = !_isLiked;
-      _likes = _isLiked ? _likes + 1 : _likes - 1;
-    });
-  }
-
-  void _toggleSave() {
-    setState(() {
-      _isSaved = !_isSaved;
-    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      // FLOATING CARD STYLE
+      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppConstants.modernSurface,
+        borderRadius: BorderRadius.circular(AppConstants.cardRadius),
+        boxShadow: AppConstants.softShadow,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Post Header
+          // 1. Header (User Info)
           Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppConstants.paddingMedium,
-              vertical: 12,
-            ),
+            padding: const EdgeInsets.all(16),
             child: Row(
               children: [
                 CircleAvatar(
-                  radius: 16,
+                  radius: 20,
                   backgroundImage: NetworkImage(widget.post.userProfileImage),
                 ),
-                const SizedBox(width: 10),
-                Text(
-                  widget.post.username,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                  ),
+                const SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.post.username,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: AppConstants.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      "2 hrs ago", // You can use your timestamp logic here
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppConstants.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
                 const Spacer(),
-                Icon(
-                  Icons.more_horiz,
-                  color: Theme.of(context).iconTheme.color,
-                  size: 20,
-                ),
+                const Icon(Icons.more_vert_rounded, color: AppConstants.textSecondary),
               ],
             ),
           ),
-          
-          // Post Image
-          ClipRRect(
-            child: Image.network(
-              widget.post.imageUrl,
-              width: double.infinity,
-              height: 400,
-              fit: BoxFit.cover,
+
+          // 2. The Image (Rounded Corners)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20), // Inner rounding
+              child: Image.network(
+                widget.post.imageUrl,
+                height: 300,
+                width: double.infinity,
+                fit: BoxFit.cover,
+              ),
             ),
           ),
-        
-          
-          // Action Buttons
+
+          // 3. Action Bar (Like, Comment)
           Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 8,
-              vertical: 4,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
             child: Row(
               children: [
                 IconButton(
                   icon: Icon(
-                    _isLiked ? Icons.favorite : Icons.favorite_border,
-                    color: _isLiked ? AppConstants.likeColor : null,
-                    size: 24,
+                    _isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                    color: _isLiked ? Colors.redAccent : AppConstants.textPrimary,
+                    size: 28,
                   ),
-                  onPressed: _toggleLike,
+                  onPressed: () => setState(() => _isLiked = !_isLiked),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.mode_comment_outlined, size: 24),
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Comments feature')),
-                    );
-                  },
-                ),
-                IconButton(
-                  icon: const Icon(Icons.send_outlined, size: 24),
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Share feature')),
-                    );
-                  },
-                ),
+                const SizedBox(width: 12),
+                const Icon(Icons.chat_bubble_outline_rounded, size: 26, color: AppConstants.textPrimary),
+                const SizedBox(width: 4),
+                Text("${widget.post.comments}", style: const TextStyle(fontWeight: FontWeight.w600)),
+                
                 const Spacer(),
-                IconButton(
-                  icon: Icon(
-                    _isSaved ? Icons.bookmark : Icons.bookmark_border,
-                    size: 24,
-                  ),
-                  onPressed: _toggleSave,
-                ),
+                const Icon(Icons.bookmark_border_rounded, size: 28, color: AppConstants.textPrimary),
               ],
             ),
           ),
-          
-          // Likes Count
+
+          // 4. Caption
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppConstants.paddingMedium),
-            child: Text(
-              '$_likes likes',
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-              ),
-            ),
-          ),
-          
-          // Caption
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppConstants.paddingMedium,
-              vertical: 4,
-            ),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
             child: RichText(
               text: TextSpan(
-                style: TextStyle(
-                  color: Theme.of(context).textTheme.bodyLarge!.color,
-                  fontSize: 13,
-                ),
+                style: const TextStyle(color: AppConstants.textPrimary, fontSize: 14),
                 children: [
                   TextSpan(
-                    text: '${widget.post.username} ',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    text: "${widget.post.username} ",
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   TextSpan(text: widget.post.caption),
                 ],
               ),
             ),
           ),
-          
-          // Comments Count
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppConstants.paddingMedium,
-              vertical: 2,
-            ),
-            child: Text(
-              'View all ${widget.post.comments} comments',
-              style: const TextStyle(
-                color: AppConstants.greyText,
-                fontSize: 13,
-              ),
-            ),
-          ),
-          
-          // Timestamp
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppConstants.paddingMedium,
-              2,
-              AppConstants.paddingMedium,
-              AppConstants.paddingMedium,
-            ),
-            child: Text(
-              _formatTimestamp(widget.post.timestamp),
-              style: const TextStyle(
-                color: AppConstants.greyText,
-                fontSize: 11,
-              ),
-            ),
-          ),
         ],
       ),
     );
-  }
-
-  String _formatTimestamp(DateTime timestamp) {
-    final now = DateTime.now();
-    final difference = now.difference(timestamp);
-
-    if (difference.inMinutes < 60) {
-      return '${difference.inMinutes} minutes ago';
-    } else if (difference.inHours < 24) {
-      return '${difference.inHours} hours ago';
-    } else {
-      return '${difference.inDays} days ago';
-    }
   }
 }
